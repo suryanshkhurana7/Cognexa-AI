@@ -6,6 +6,7 @@ import {
   PanelRight,
   PenSquare,
   Plus,
+  User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getConversations } from "../features/getConversation";
