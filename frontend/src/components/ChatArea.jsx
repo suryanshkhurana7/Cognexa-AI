@@ -11,13 +11,16 @@ const ChatArea = () => {
   const dispatch = useDispatch();
   useEffect(() => {
     const getMesg = async () => {
-      if (selectedConversation) {
-        const data = await getMessages(selectedConversation?._id);
-        dispatch(setMessages(data));
+      if (!selectedConversation) {
+        dispatch(setMessages([]));
+        return;
       }
+      if (selectedConversation.title == "New Chat") return;
+      const data = await getMessages(selectedConversation?._id);
+      dispatch(setMessages(data));
     };
     getMesg();
-  }, [selectedConversation]);
+  }, [selectedConversation?._id]);
   return (
     <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
       <Nav />

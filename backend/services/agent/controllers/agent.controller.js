@@ -28,6 +28,7 @@ export const agent = async (req, res) => {
     });
     return res.status(200).json(response);
   } catch (error) {
+    console.error("agent error:", error);
     return res.status(500).json({ message: `agent error ${error}` });
   }
 };
