@@ -10,8 +10,28 @@ export const chatAgent = async (state) => {
   const llm = await getModel("chat");
   const history = await getMemory(state.conversationId);
 
+  const hasSearchResults = Array.isArray(state.searchResults)
+    ? state.searchResults.length > 0
+    : Boolean(state.searchResults);
+
+  const searchContext = hasSearchResults
+    ? `Web Search Results:
+
+  ${JSON.stringify(state.searchResults)}
+
+  Answer the user using only the above search results.
+  `
+    : "";
+
   const systemPrompt = `
 You are CortexAI, an intelligent AI assistant.
+
+${searchContext}
+
+If searchContext exists:
+
+- Use search results to answer.
+- Do not mention internal tools.
 
 Rules:
 
