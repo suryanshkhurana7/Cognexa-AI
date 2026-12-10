@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import sendMessage from "../features/sendMessage";
-import { addMessage, setMessages } from "../redux/messageSlice";
+import { addMessage, setArtifacts, setMessages } from "../redux/messageSlice";
 import { createConversation } from "../features/createConversation.js";
 import {
   addConversation,
@@ -68,6 +68,7 @@ const ChatInput = () => {
       );
       return;
     }
+    dispatch(setArtifacts(data.artifacts || []));
     dispatch(
       addMessage({
         role: "assistant",
