@@ -36,6 +36,7 @@ app.use(
     },
   }),
 );
+app.get("api/billing", protect, proxyWithHeader(process.env.BILLING_SERVICE));
 app.get("/api/me", protect, getCurrentUser);
 app.get("/", (req, res) => {
   res.json({ message: "hello from gateway" });
