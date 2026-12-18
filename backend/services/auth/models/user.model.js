@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 100,
     },
-    planExpiredsAt: Date,
+    planExpiresAt: Date,
   },
   {
     timestamps: true,

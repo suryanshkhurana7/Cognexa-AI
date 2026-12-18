@@ -19,6 +19,7 @@ import {
 import { createConversation } from "../features/createConversation";
 import logout from "../features/logout.js";
 import { setUserData } from "../redux/userSlice.js";
+import BillingDrawer from "./BillingDrawer.jsx";
 
 const SideBar = () => {
   const [collapsed, setCollapsed] = useState(false);
@@ -28,6 +29,7 @@ const SideBar = () => {
     (state) => state.conversation,
   );
   const { userData } = useSelector((state) => state.user);
+  const [showBilling, setShowBilling] = useState(false);
   useEffect(() => {
     const getConv = async () => {
       const data = await getConversations();
@@ -209,7 +211,10 @@ ${isActive ? "bg-indigo-500/15 text-indigo-400" : "bg-white/[0.05] text-slate-50
                 </p>
               </div>
               <div className="flex gap-1">
-                <button className="flex items-center justify-center w-7 h-7 rounded-[7px] border-none bg-transparent text-yellow-600 cursor-pointer hover:bg-white/[0.08] hover:text-slate-400 transition-all duration-150">
+                <button
+                  onClick={() => setShowBilling(true)}
+                  className="flex items-center justify-center w-7 h-7 rounded-[7px] border-none bg-transparent text-yellow-600 cursor-pointer hover:bg-white/[0.08] hover:text-slate-400 transition-all duration-150"
+                >
                   <Coins size={16} />
                 </button>
                 <button
@@ -230,6 +235,8 @@ ${isActive ? "bg-indigo-500/15 text-indigo-400" : "bg-white/[0.05] text-slate-50
           )}
         </div>
       </div>
+
+      <BillingDrawer open={showBilling} onClose={() => setShowBilling(false)} />
     </div>
   );
 };

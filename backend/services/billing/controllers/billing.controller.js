@@ -2,11 +2,12 @@ import { PLANS } from "../config/Plans.js";
 import razorpay from "../config/razorpay.js";
 import Payment from "../models/payment.model.js";
 import axios from "axios";
+import crypto from "crypto";
 
 export const createOrder = async (req, res) => {
   try {
     const { plan } = req.body;
-    const userId = req.header["x-user-id"];
+    const userId = req.headers["x-user-id"];
     const selectedPlan = PLANS[plan];
 
     if (!selectedPlan) {
@@ -35,7 +36,7 @@ export const createOrder = async (req, res) => {
   }
 };
 
-export const verifyPayment = async () => {
+export const verifyPayment = async (req, res) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
       req.body;
