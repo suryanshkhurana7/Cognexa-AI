@@ -26,7 +26,7 @@ app.use("/api/chat", protect, proxyWithHeader(process.env.CHAT_SERVICE));
 app.use(
   "/api/agent",
   protect,
-  proxy(process.env.AGENT_SERVICE, {
+  proxyWithHeader(process.env.AGENT_SERVICE, {
     proxyErrorHandler: (err, res, next) => {
       console.error("Agent proxy error:", err.message);
       res.status(502).json({
