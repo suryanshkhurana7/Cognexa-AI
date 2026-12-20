@@ -27,6 +27,7 @@ app.use(
   "/api/agent",
   protect,
   proxyWithHeader(process.env.AGENT_SERVICE, {
+    parseReqBody: false,
     proxyErrorHandler: (err, res, next) => {
       console.error("Agent proxy error:", err.message);
       res.status(502).json({

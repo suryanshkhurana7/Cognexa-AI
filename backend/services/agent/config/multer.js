@@ -13,7 +13,7 @@ const storage = multer.diskStorage({
     cb(null, uploadDir);
   },
   filename(req, file, cb) {
-    cb(null, `${Date.now}-${file.originalname}`);
+    cb(null, `${Date.now()}-${file.originalname}`);
   },
 });
 
@@ -30,6 +30,6 @@ const filterFile = (req, file, cb) => {
 
 export default multer({
   storage,
-  fileFilter,
+  filterFile,
   limits: { fileSize: 20 * 1024 * 1024 },
 });

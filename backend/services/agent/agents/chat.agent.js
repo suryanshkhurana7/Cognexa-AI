@@ -25,7 +25,7 @@ export const chatAgent = async (state) => {
     : "";
 
   const systemPrompt = `
-You are CortexAI, an intelligent AI assistant.
+You are CognexaAI, an intelligent AI assistant.
 
 ${searchContext}
 
