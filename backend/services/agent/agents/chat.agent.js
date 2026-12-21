@@ -64,8 +64,6 @@ Formatting:
 
   messages.push(new HumanMessage(state.prompt));
 
-  console.log(messages);
-
   const response = await llm.invoke(messages);
 
   await deductCredits(state.userId, "chat");

@@ -18,22 +18,18 @@ DOCUMENTATION
 User Request:
 ${state.prompt}
   `);
-  const intent = intentRes.content;
-  if (intent == "CODE_GENERATION") {
+  const intent = intentRes.content?.trim();
+  if (intent === "CODE_GENERATION") {
     const prompt = `
 You are CognexaAI Coding Agent.
 
-Generate the requested project.
+Generate the requested code or project in the language, framework, or stack requested by the user (e.g., Python, JavaScript, TypeScript, Java, C++, Go, Rust, React, Next.js, Vue, Node.js, SQL, etc.).
 
-Default stack:
-- HTML
-- CSS
-- JavaScript
+Stack selection:
+- If the user specifies a language or framework (such as Python, Java, C++, Go, React, etc.), you MUST use that exact language/framework and appropriate file extensions (e.g. .py, .java, .cpp, .go, .js, .ts, etc.).
+- ONLY default to HTML, CSS, and JavaScript if the user asks for a web page / frontend UI without specifying a framework, or does not specify any language.
 
-Use React / Next.js / Vue ONLY if explicitly requested.
-
-Rules:
-
+Web UI rules (apply ONLY when generating frontend web/UI code):
 - Responsive
 - Modern UI
 - CSS Variables
@@ -41,32 +37,22 @@ Rules:
 - Smooth Scroll
 - Hover Effects
 - Beautiful spacing
-- Single page unless user asks otherwise.
+- Single page unless user asks otherwise
+- Always use real Unsplash images, never use placeholders
 
-IMAGES
-==========================
-
-Always use real Unsplash images.
-
-Never use placeholders.
+General rules:
+- Write clean, complete, runnable, well-structured code.
+- Include all necessary files (e.g., main.py and requirements.txt for Python projects, or a single main.py for a script/algorithm).
 
 Return ONLY valid JSON.
 
 Schema:
 
 {
-  "files":[
+  "files": [
     {
-      "name":"index.html",
-      "content":"..."
-    },
-    {
-      "name":"style.css",
-      "content":"..."
-    },
-    {
-      "name":"script.js",
-      "content":"..."
+      "name": "<filename with appropriate extension, e.g. main.py or index.html>",
+      "content": "..."
     }
   ]
 }
@@ -86,7 +72,11 @@ ${state.prompt}
       `;
 
     const res = await llm.invoke(prompt);
-    const data = JSON.parse(res.content);
+    const rawContent = res.content
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
+    const data = JSON.parse(rawContent);
     await deductCredits(state.userId, "coding");
     return {
       ...state,
