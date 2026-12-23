@@ -1,10 +1,13 @@
+import { chechAgentLimit } from "../config/agentLimit.js";
 import { getModel } from "../config/llmModels.js";
 import { deductCredits } from "../utils/deductCredits.js";
 
 export const codingAgent = async (state) => {
-  const intentLlm = await getModel("intent");
-  const llm = await getModel("coding");
-  const intentRes = await intentLlm.invoke(`
+  try {
+    await chechAgentLimit(state.userId, "coding");
+    const intentLlm = await getModel("intent");
+    const llm = await getModel("coding");
+    const intentRes = await intentLlm.invoke(`
     Return ONLY one of these values.
 
 CODE_GENERATION
@@ -18,9 +21,9 @@ DOCUMENTATION
 User Request:
 ${state.prompt}
   `);
-  const intent = intentRes.content?.trim();
-  if (intent === "CODE_GENERATION") {
-    const prompt = `
+    const intent = intentRes.content?.trim();
+    if (intent === "CODE_GENERATION") {
+      const prompt = `
 You are CognexaAI Coding Agent.
 
 Generate the requested code or project in the language, framework, or stack requested by the user (e.g., Python, JavaScript, TypeScript, Java, C++, Go, Rust, React, Next.js, Vue, Node.js, SQL, etc.).
@@ -71,28 +74,28 @@ User Request:
 ${state.prompt}
       `;
 
-    const res = await llm.invoke(prompt);
-    const rawContent = res.content
-      .trim()
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, "");
-    const data = JSON.parse(rawContent);
-    await deductCredits(state.userId, "coding");
-    return {
-      ...state,
-      aiResponse: "Code Generated Successfully.",
-      artifacts: [
-        {
-          id: Date.now(),
-          type: "Project",
-          files: data.files || [],
-          title: state.prompt,
-        },
-      ],
-    };
-  }
+      const res = await llm.invoke(prompt);
+      const rawContent = res.content
+        .trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/, "");
+      const data = JSON.parse(rawContent);
+      await deductCredits(state.userId, "coding");
+      return {
+        ...state,
+        aiResponse: "Code Generated Successfully.",
+        artifacts: [
+          {
+            id: Date.now(),
+            type: "Project",
+            files: data.files || [],
+            title: state.prompt,
+          },
+        ],
+      };
+    }
 
-  const res = await llm.invoke(`
+    const res = await llm.invoke(`
       The user's request is:
 
 ${intent}
@@ -120,11 +123,19 @@ User Request:
 ${state.prompt}
       `);
 
-  const data = res.content;
-  await deductCredits(state.userId, "coding");
-  return {
-    ...state,
-    aiResponse: data,
-    artifacts: [],
-  };
+    const data = res.content;
+    await deductCredits(state.userId, "coding");
+    return {
+      ...state,
+      aiResponse: data,
+      artifacts: [],
+    };
+  } catch (error) {
+    console.log(error);
+    return {
+      ...state,
+      aiResponse: error?.data?.message || "Failed to generate code",
+      artifacts: [],
+    };
+  }
 };

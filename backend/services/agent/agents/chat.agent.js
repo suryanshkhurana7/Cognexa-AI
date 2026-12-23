@@ -6,25 +6,28 @@ import {
 import { getModel } from "../config/llmModels.js";
 import { getMemory } from "../config/memory.js";
 import { deductCredits } from "../utils/deductCredits.js";
+import { chechAgentLimit } from "../config/agentLimit.js";
 
 export const chatAgent = async (state) => {
-  const llm = await getModel("chat");
-  const history = await getMemory(state.conversationId);
+  try {
+    await chechAgentLimit(state.userId, "chat");
+    const llm = await getModel("chat");
+    const history = await getMemory(state.conversationId);
 
-  const hasSearchResults = Array.isArray(state.searchResults)
-    ? state.searchResults.length > 0
-    : Boolean(state.searchResults);
+    const hasSearchResults = Array.isArray(state.searchResults)
+      ? state.searchResults.length > 0
+      : Boolean(state.searchResults);
 
-  const searchContext = hasSearchResults
-    ? `Web Search Results:
+    const searchContext = hasSearchResults
+      ? `Web Search Results:
 
   ${JSON.stringify(state.searchResults)}
 
   Answer the user using only the above search results.
   `
-    : "";
+      : "";
 
-  const systemPrompt = `
+    const systemPrompt = `
 You are CognexaAI, an intelligent AI assistant.
 
 ${searchContext}
@@ -51,25 +54,32 @@ Formatting:
 - Never generate large walls of text.
 `;
 
-  const messages = [new SystemMessage(systemPrompt)];
+    const messages = [new SystemMessage(systemPrompt)];
 
-  history.forEach((msg) => {
-    if (msg.role == "user") {
-      messages.push(new HumanMessage(msg.content));
-    }
-    if (msg.role == "assistant") {
-      messages.push(new AIMessage(msg.content));
-    }
-  });
+    history.forEach((msg) => {
+      if (msg.role == "user") {
+        messages.push(new HumanMessage(msg.content));
+      }
+      if (msg.role == "assistant") {
+        messages.push(new AIMessage(msg.content));
+      }
+    });
 
-  messages.push(new HumanMessage(state.prompt));
+    messages.push(new HumanMessage(state.prompt));
 
-  const response = await llm.invoke(messages);
+    const response = await llm.invoke(messages);
 
-  await deductCredits(state.userId, "chat");
+    await deductCredits(state.userId, "chat");
 
-  return {
-    ...state,
-    aiResponse: response.content,
-  };
+    return {
+      ...state,
+      aiResponse: response.content,
+    };
+  } catch (error) {
+    console.log(error);
+    return {
+      ...state,
+      aiResponse: error?.data?.message || "Failed to generate chat",
+    };
+  }
 };

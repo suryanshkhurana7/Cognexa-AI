@@ -3,6 +3,7 @@ import { deductCredits } from "../utils/deductCredits.js";
 
 export const searchAgent = async (state) => {
   try {
+    await chechAgentLimit(state.userId, "search");
     const response = await searchTool.invoke({
       query: state.prompt,
     });
@@ -23,6 +24,7 @@ export const searchAgent = async (state) => {
       ...state,
       searchResults: [],
       images: [],
+      aiResponse: error?.data?.message || "Failed to search",
     };
   }
 };

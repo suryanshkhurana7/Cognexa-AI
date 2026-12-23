@@ -1,3 +1,4 @@
+import { chechAgentLimit } from "../config/agentLimit.js";
 import { getModel } from "../config/llmModels.js";
 import { deductCredits } from "../utils/deductCredits.js";
 import { generatePdf } from "../utils/generatePdf.js";
@@ -6,6 +7,7 @@ import { uploadToS3 } from "../utils/uploadToS3.js";
 
 export const pdfAgent = async (state) => {
   try {
+    await chechAgentLimit(state.userId, "pdf");
     const llm = await getModel("pdf");
     const prompt = `
         You are an expert document writer.
@@ -62,7 +64,7 @@ _Link expires in 10 minutes._`,
     console.log(error);
     return {
       ...state,
-      aiResponse: "Failed to generate PDF",
+      aiResponse: error?.data?.message || "Failed to generate pdf",
     };
   }
 };
