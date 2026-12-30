@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Code2,
   FileText,
@@ -6,6 +6,7 @@ import {
   ImageIcon,
   MessageSquare,
   Mic,
+  MicOff,
   Paperclip,
   Presentation,
   Send,
@@ -34,8 +35,116 @@ const ChatInput = () => {
   const { selectedConversation } = useSelector((state) => state.conversation);
   const { messages, isLoading } = useSelector((state) => state.message);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [listening, setListening] = useState(false);
+  const [micError, setMicError] = useState("");
+  const recognitionRef = useRef(null);
+  const baseValueRef = useRef("");
   const fileRef = useRef(null);
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.abort();
+        recognitionRef.current = null;
+      }
+    };
+  }, []);
+
+  const getMicErrorMessage = (errorCode) => {
+    switch (errorCode) {
+      case "not-allowed":
+      case "service-not-allowed":
+        return "Microphone permission denied. Please allow mic access in your browser.";
+      case "audio-capture":
+        return "No microphone found. Please connect a microphone.";
+      case "no-speech":
+        return "No speech detected. Try speaking again.";
+      case "network":
+        return "Speech recognition network error. Ensure you're online and using Chrome or Edge.";
+      default:
+        return `Speech recognition error: ${errorCode}`;
+    }
+  };
+
+  const toggleMic = async () => {
+    setMicError("");
+
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setMicError(
+        "Speech recognition is not supported in this browser. Try Chrome or Edge.",
+      );
+      return;
+    }
+
+    try {
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      }
+    } catch (err) {
+      setMicError(
+        err?.name === "NotAllowedError"
+          ? "Microphone permission denied. Please allow mic access in your browser."
+          : "Could not access microphone. Please check your audio device.",
+      );
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = true;
+
+    recognition.onresult = (event) => {
+      let finalTranscript = "";
+      let interimTranscript = "";
+
+      for (let index = 0; index < event.results.length; index++) {
+        const result = event.results[index];
+        if (result.isFinal) {
+          finalTranscript += result[0].transcript;
+        } else {
+          interimTranscript += result[0].transcript;
+        }
+      }
+
+      const transcript = finalTranscript + interimTranscript;
+      const prefix = baseValueRef.current.trim();
+      setValue(prefix ? `${prefix} ${transcript}` : transcript);
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error !== "aborted") {
+        setMicError(getMicErrorMessage(event.error));
+      }
+      setListening(false);
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = recognition;
+
+    try {
+      baseValueRef.current = value;
+      recognition.start();
+      setListening(true);
+    } catch {
+      setMicError("Failed to start speech recognition. Please try again.");
+      setListening(false);
+    }
+  };
+
   const handleSendMessage = async () => {
     dispatch(setIsLoading(true));
     let conversation = selectedConversation;
@@ -186,7 +295,7 @@ const ChatInput = () => {
         )}
 
         <textarea
-          placeholder="Ask Anything..."
+          placeholder={listening ? "Listening..." : "Ask Anything..."}
           onChange={(e) => setValue(e.target.value)}
           value={value}
           className="w-full bg-transparent outline-none resize-none text-[14px] text-slate-200
@@ -194,6 +303,9 @@ const ChatInput = () => {
 disabled:opacity-50"
           rows={3}
         />
+        {micError && (
+          <p className="text-xs text-red-400">{micError}</p>
+        )}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1">
             <input
@@ -217,11 +329,11 @@ transition-all duration-150 bg-transparent cursor-pointer"
               <Paperclip size={16} />
             </button>
             <button
-              className="flex items-center justify-center w-8 h-8 rounded-lg text-slate-600
- hover:text-slate-400 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.06]
-transition-all duration-150 bg-transparent cursor-pointer"
+              type="button"
+              onClick={toggleMic}
+              className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all duration-150 cursor-pointer ${listening ? "bg-red-500 text-white animate-pulse" : "text-slate-600 hover:bg-white/[0.05]"}`}
             >
-              <Mic size={16} />
+              {listening ? <Mic size={16} /> : <MicOff size={16} />}
             </button>
           </div>
           <button
