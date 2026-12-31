@@ -46,8 +46,8 @@ export const login = async (req, res) => {
 
     res.cookie("session", sessionId, {
       httpOnly: true,
-      secure: false,
-      sameSite: "strict",
+      secure: true,
+      sameSite: "none",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -62,7 +62,11 @@ export const logOut = async (req, res) => {
     const seesionId = req.cookies?.session;
     await redis.del(`session-${seesionId}`);
 
-    res.clearCookie("session");
+    res.clearCookie("session", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+    });
     return res.status(200).json({ message: "logout successfully" });
   } catch (error) {
     return res.status(500).json({ message: `logout error ${error}` });

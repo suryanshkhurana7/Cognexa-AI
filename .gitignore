@@ -33,6 +33,13 @@ lerna-debug.log*
 !.env.example
 !.env.sample
 
+# Firebase service account & credentials (NEVER commit these)
+serviceAccountKey.json
+*serviceAccount*.json
+firebase-adminsdk*.json
+google-credentials.json
+credentials.json
+
 # Dependency directories
 node_modules/
 
